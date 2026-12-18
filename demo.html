@@ -4,69 +4,253 @@
 <meta charset="UTF-8">
 <title>Персональный планировщик питания — Демо</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
-  h1 { font-size: 22px; }
-  input, select, button { padding: 6px; margin: 4px; }
-  .result { background: #e8f5e9; padding: 12px; border-radius: 6px; margin-top: 10px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+  header { background: #2e7d32; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav { display: flex; background: #fff; border-bottom: 1px solid #ccc; }
+  nav button { flex: 1; padding: 12px; border: none; background: none; cursor: pointer; font-size: 14px; }
+  nav button.active { background: #e8f5e9; font-weight: bold; border-bottom: 3px solid #2e7d32; }
+  main { max-width: 1500px; margin: 20px auto; padding: 0 15px; }
+  section { display: none; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  section.active { display: block; }
+  h2 { font-size: 18px; margin-top: 0; }
+  label { display: block; margin: 8px 0; }
+  input, select, button { padding: 7px; margin-top: 3px; font-size: 14px; }
+  .btn { background: #2e7d32; color: #fff; border: none; border-radius: 4px; cursor: pointer; padding: 8px 14px; }
+  .btn:hover { background: #256428; }
+  .result { background: #e8f5e9; padding: 12px; border-radius: 6px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
   th, td { border: 1px solid #ccc; padding: 6px; text-align: left; font-size: 14px; }
   th { background: #f0f0f0; }
+  .progress-bar { height: 22px; background: #ddd; border-radius: 11px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: #2e7d32; width: 0; transition: width .4s; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 140px; }
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 180px; margin-top: 15px; padding: 10px; background: #fafafa; border: 1px solid #eee; }
+  .bar { flex: 1; background: #66bb6a; border-radius: 4px 4px 0 0; position: relative; }
+  .bar span { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 12px; }
 </style>
 </head>
 <body>
-<h1>Персональный планировщик питания</h1>
 
-<h2>1. Параметры пользователя</h2>
-<label>Вес (кг): <input type="number" id="weight" value="70"></label><br>
-<label>Рост (см): <input type="number" id="height" value="175"></label><br>
-<label>Возраст: <input type="number" id="age" value="25"></label><br>
-<label>Пол:
-  <select id="gender">
-    <option value="male">Мужской</option>
-    <option value="female">Женский</option>
-  </select>
-</label><br>
-<label>Активность:
-  <select id="activity">
-    <option value="1.2">Минимальная</option>
-    <option value="1.375">Низкая</option>
-    <option value="1.55">Средняя</option>
-    <option value="1.725">Высокая</option>
-  </select>
-</label><br>
-<button onclick="calculate()">Рассчитать норму</button>
+<header>
+  <h1>Персональный планировщик питания</h1>
+</header>
 
-<div class="result" id="result"></div>
+<nav>
+  <button class="active" onclick="showTab('calc', this)">Расчёт КБЖУ</button>
+  <button onclick="showTab('diary', this)">Дневник</button>
+  <button onclick="showTab('planner', this)">План на завтра</button>
+  <button onclick="showTab('products', this)">Продукты</button>
+  <button onclick="showTab('progress', this)">Прогресс</button>
+</nav>
 
-<h2>2. Справочник продуктов (демо)</h2>
-<table>
-  <tr><th>Продукт</th><th>Ккал/100г</th><th>Белки</th><th>Жиры</th><th>Углеводы</th></tr>
-  <tr><td>Куриная грудка</td><td>165</td><td>31</td><td>3.6</td><td>0</td></tr>
-  <tr><td>Рис отварной</td><td>130</td><td>2.7</td><td>0.3</td><td>28</td></tr>
-  <tr><td>Яблоко</td><td>52</td><td>0.3</td><td>0.2</td><td>14</td></tr>
-  <tr><td>Творог 5%</td><td>121</td><td>17</td><td>5</td><td>3</td></tr>
-  <tr><td>Овсянка</td><td>88</td><td>3</td><td>1.5</td><td>15</td></tr>
-</table>
+<main>
+
+<!-- 1. Расчёт КБЖУ -->
+<section id="calc" class="active">
+  <h2>Расчёт суточной нормы</h2>
+  <div class="row">
+    <label>Вес (кг)<input type="number" id="weight" value="70"></label>
+    <label>Рост (см)<input type="number" id="height" value="175"></label>
+    <label>Возраст<input type="number" id="age" value="25"></label>
+    <label>Пол
+      <select id="gender">
+        <option value="male">Мужской</option>
+        <option value="female">Женский</option>
+      </select>
+    </label>
+    <label>Активность
+      <select id="activity">
+        <option value="1.2">Минимальная</option>
+        <option value="1.375">Низкая</option>
+        <option value="1.55">Средняя</option>
+        <option value="1.725">Высокая</option>
+      </select>
+    </label>
+  </div>
+  <button class="btn" onclick="calculate()">Рассчитать</button>
+  <div class="result" id="result">Введите параметры и нажмите «Рассчитать».</div>
+</section>
+
+<!-- 2. Дневник -->
+<section id="diary">
+  <h2>Дневник питания за сегодня</h2>
+  <div class="row">
+    <select id="diaryProduct"></select>
+    <input type="number" id="diaryGrams" placeholder="Граммы" value="100">
+    <button class="btn" onclick="addDiary()">Добавить</button>
+  </div>
+  <table id="diaryTable">
+    <tr><th>Продукт</th><th>Граммы</th><th>Ккал</th><th></th></tr>
+  </table>
+  <p id="diaryTotal"></p>
+</section>
+
+<!-- 3. План на завтра -->
+<section id="planner">
+  <h2>План на завтра</h2>
+  <div class="row">
+    <select id="planProduct"></select>
+    <input type="number" id="planGrams" placeholder="Граммы" value="100">
+    <button class="btn" onclick="addPlan()">Запланировать</button>
+  </div>
+  <table id="planTable">
+    <tr><th>Продукт</th><th>Граммы</th><th>Ккал</th><th></th></tr>
+  </table>
+  <p id="planTotal"></p>
+</section>
+
+<!-- 4. Справочник -->
+<section id="products">
+  <h2>Справочник продуктов</h2>
+  <table>
+    <tr><th>Продукт</th><th>Ккал/100г</th><th>Белки</th><th>Жиры</th><th>Углеводы</th></tr>
+    <tbody id="productsBody"></tbody>
+  </table>
+</section>
+
+<!-- 5. Прогресс -->
+<section id="progress">
+  <h2>График прогресса веса</h2>
+  <div class="row">
+    <label>Текущий вес (кг)<input type="number" id="currentWeight" value="70"></label>
+    <label>Целевой вес (кг)<input type="number" id="targetWeight" value="65"></label>
+    <button class="btn" onclick="updateProgress()">Обновить</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <p id="progressText"></p>
+  <div class="chart" id="chart"></div>
+</section>
+
+</main>
 
 <script>
+// Справочник продуктов (демо-данные)
+const products = [
+  { name: "Куриная грудка", kcal: 165, p: 31, f: 3.6, c: 0 },
+  { name: "Рис отварной", kcal: 130, p: 2.7, f: 0.3, c: 28 },
+  { name: "Яблоко", kcal: 52, p: 0.3, f: 0.2, c: 14 },
+  { name: "Творог 5%", kcal: 121, p: 17, f: 5, c: 3 },
+  { name: "Овсянка", kcal: 88, p: 3, f: 1.5, c: 15 },
+  { name: "Яйцо куриное", kcal: 155, p: 13, f: 11, c: 1.1 },
+  { name: "Гречка отварная", kcal: 110, p: 4, f: 1, c: 21 },
+  { name: "Банан", kcal: 89, p: 1.1, f: 0.3, c: 23 }
+];
+
+let diaryEntries = [];
+let planEntries = [];
+
+// Переключение вкладок
+function showTab(id, btn) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Заполнение выпадающих списков
+function fillSelects() {
+  ['diaryProduct', 'planProduct'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = products.map((p, i) => `<option value="${i}">${p.name} (${p.kcal} ккал/100г)</option>`).join('');
+  });
+}
+
+// Заполнение справочника
+function fillProducts() {
+  document.getElementById('productsBody').innerHTML = products.map(p =>
+    `<tr><td>${p.name}</td><td>${p.kcal}</td><td>${p.p}</td><td>${p.f}</td><td>${p.c}</td></tr>`
+  ).join('');
+}
+
+// Расчёт КБЖУ
 function calculate() {
-  const w = parseFloat(document.getElementById('weight').value);
-  const h = parseFloat(document.getElementById('height').value);
-  const a = parseFloat(document.getElementById('age').value);
+  const w = +document.getElementById('weight').value;
+  const h = +document.getElementById('height').value;
+  const a = +document.getElementById('age').value;
   const g = document.getElementById('gender').value;
-  const act = parseFloat(document.getElementById('activity').value);
-
-  let bmr = (g === 'male')
-    ? 10 * w + 6.25 * h - 5 * a + 5
-    : 10 * w + 6.25 * h - 5 * a - 161;
-
+  const act = +document.getElementById('activity').value;
+  if (!w || !h || !a) { document.getElementById('result').textContent = 'Заполните все поля.'; return; }
+  const bmr = g === 'male' ? 10*w + 6.25*h - 5*a + 5 : 10*w + 6.25*h - 5*a - 161;
   const tdee = bmr * act;
   document.getElementById('result').innerHTML =
     `<b>Суточная норма:</b> ${Math.round(tdee)} ккал<br>
-     <b>Белки:</b> ${Math.round(tdee * 0.3 / 4)} г<br>
-     <b>Жиры:</b> ${Math.round(tdee * 0.3 / 9)} г<br>
-     <b>Углеводы:</b> ${Math.round(tdee * 0.4 / 4)} г`;
+     <b>Белки:</b> ${Math.round(tdee*0.3/4)} г<br>
+     <b>Жиры:</b> ${Math.round(tdee*0.3/9)} г<br>
+     <b>Углеводы:</b> ${Math.round(tdee*0.4/4)} г`;
 }
+
+// Дневник
+function addDiary() {
+  const i = +document.getElementById('diaryProduct').value;
+  const g = +document.getElementById('diaryGrams').value;
+  if (!g || g <= 0) return;
+  diaryEntries.push({ ...products[i], grams: g });
+  renderDiary();
+}
+function renderDiary() {
+  const tbody = document.getElementById('diaryTable');
+  tbody.innerHTML = '<tr><th>Продукт</th><th>Граммы</th><th>Ккал</th><th></th></tr>';
+  let total = 0;
+  diaryEntries.forEach((e, idx) => {
+    const kcal = Math.round(e.kcal * e.grams / 100);
+    total += kcal;
+    tbody.innerHTML += `<tr><td>${e.name}</td><td>${e.grams}</td><td>${kcal}</td>
+      <td><button class="btn" onclick="removeDiary(${idx})">✕</button></td></tr>`;
+  });
+  document.getElementById('diaryTotal').innerHTML = `<b>Итого за день:</b> ${total} ккал`;
+}
+function removeDiary(i) { diaryEntries.splice(i, 1); renderDiary(); }
+
+// План на завтра
+function addPlan() {
+  const i = +document.getElementById('planProduct').value;
+  const g = +document.getElementById('planGrams').value;
+  if (!g || g <= 0) return;
+  planEntries.push({ ...products[i], grams: g });
+  renderPlan();
+}
+function renderPlan() {
+  const tbody = document.getElementById('planTable');
+  tbody.innerHTML = '<tr><th>Продукт</th><th>Граммы</th><th>Ккал</th><th></th></tr>';
+  let total = 0;
+  planEntries.forEach((e, idx) => {
+    const kcal = Math.round(e.kcal * e.grams / 100);
+    total += kcal;
+    tbody.innerHTML += `<tr><td>${e.name}</td><td>${e.grams}</td><td>${kcal}</td>
+      <td><button class="btn" onclick="removePlan(${idx})">✕</button></td></tr>`;
+  });
+  document.getElementById('planTotal').innerHTML = `<b>Итого на завтра:</b> ${total} ккал`;
+}
+function removePlan(i) { planEntries.splice(i, 1); renderPlan(); }
+
+// Прогресс
+function updateProgress() {
+  const cur = +document.getElementById('currentWeight').value;
+  const tgt = +document.getElementById('targetWeight').value;
+  const start = 75; // стартовый вес для демо
+  const total = start - tgt;
+  const done = start - cur;
+  const percent = total > 0 ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
+  document.getElementById('progressFill').style.width = percent + '%';
+  document.getElementById('progressText').textContent =
+    `Пройдено ${percent}% пути к цели ${tgt} кг (текущий вес: ${cur} кг).`;
+  renderChart();
+}
+function renderChart() {
+  const data = [75, 74, 73, 72, 71, 70];
+  const max = Math.max(...data);
+  document.getElementById('chart').innerHTML = data.map((v, i) =>
+    `<div class="bar" style="height:${v/max*100}%"><span>${v}</span></div>`
+  ).join('');
+}
+
+// Инициализация
+fillSelects();
+fillProducts();
+updateProgress();
 </script>
 </body>
 </html>
